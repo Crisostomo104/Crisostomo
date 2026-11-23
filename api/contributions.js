@@ -4,6 +4,10 @@ const query = `
             contributionsCollection(from: $from, to: $to) {
                 contributionCalendar {
                     totalContributions
+                    months {
+                        name
+                        firstDay
+                    }
                     weeks {
                         contributionDays {
                             date
@@ -94,22 +98,26 @@ module.exports = async function handler(req, res) {
     const height = top + 7 * (cell + gap);
     const palette = ['#EEEEEE', '#D8F3DC', '#95D5B2', '#52B788', '#2D6A4F'];
     const monthLabels = [];
-    let previousMonth = '';
+    if (Array.isArray(calendar.months)) {
+        let previousMonthX = -Infinity;
+        calendar.months.forEach(month => {
+            if (!month || !/^\d{4}-\d{2}-\d{2}$/.test(month.firstDay)) return;
 
-    weeks.forEach((week, weekIndex) => {
-        if (!Array.isArray(week.contributionDays) || week.contributionDays.length === 0) return;
-        const firstDay = week.contributionDays[0];
-        if (!firstDay || !/^\d{4}-\d{2}-\d{2}$/.test(firstDay.date)) return;
-        const month = firstDay.date.slice(0, 7);
-        if (month !== previousMonth) {
-            previousMonth = month;
-            const label = new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-US', {
-                month: 'short',
-                timeZone: 'UTC',
-            });
-            monthLabels.push(`<text x="${left + weekIndex * (cell + gap)}" y="12">${label}</text>`);
-        }
-    });
+            const weekIndex = weeks.findIndex(week =>
+                Array.isArray(week.contributionDays) &&
+                week.contributionDays.some(day => day.date >= month.firstDay)
+            );
+            if (weekIndex < 0) return;
+
+            const naturalX = left + weekIndex * (cell + gap);
+            const x = Math.max(naturalX, previousMonthX + 24);
+            if (x > width - 24) return;
+            previousMonthX = x;
+
+            const label = escapeXml(String(month.name).slice(0, 3));
+            monthLabels.push(`<text x="${x}" y="12">${label}</text>`);
+        });
+    }
 
     const squares = [];
     weeks.forEach((week, weekIndex) => {
@@ -149,7 +157,7 @@ module.exports = async function handler(req, res) {
     const svg = [
         `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="title">`,
         `<title id="title">${total} public and private GitHub contributions in the last year</title>`,
-        '<style>text{fill:#667085;font:14px Arial,sans-serif}rect{shape-rendering:crispEdges}</style>',
+        '<style>text{fill:#667085;font:11px Arial,sans-serif}rect{shape-rendering:crispEdges}</style>',
         ...monthLabels,
         ...weekdayLabels,
         ...squares,
