@@ -206,7 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('contactForm');
     const toast = (icon, title, text) => {
         if (window.Swal) {
-            return Swal.fire({ icon, title, text, confirmButtonColor: '#d90429' });
+            return Swal.fire({ icon, title, text, confirmButtonColor: '#df6e23' });
         }
         alert(title + '\n' + text); // fallback if the CDN script is blocked
     };

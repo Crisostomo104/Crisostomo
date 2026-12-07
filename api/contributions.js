@@ -96,7 +96,18 @@ module.exports = async function handler(req, res) {
     const top = 20;
     const width = left + weeks.length * (cell + gap);
     const height = top + 7 * (cell + gap);
-    const palette = ['#EEEEEE', '#D8F3DC', '#95D5B2', '#52B788', '#2D6A4F'];
+    /* Mango heat scale: vanilla interior up to orange skin. */
+    const palette = ['#f3e2bc', '#ffd88f', '#ffb034', '#ed8a24', '#df6e23'];
+    const contributionCounts = [];
+    weeks.forEach(week => {
+        if (!Array.isArray(week.contributionDays)) return;
+        week.contributionDays.forEach(day => {
+            const count = Number(day.contributionCount);
+            if (Number.isSafeInteger(count) && count > 0) contributionCounts.push(count);
+        });
+    });
+    const maxCount = contributionCounts.length ? Math.max(...contributionCounts) : 1;
+    const levelFor = count => count <= 0 ? 0 : Math.min(4, Math.max(1, Math.ceil((count / maxCount) * 4)));
     const monthLabels = [];
     if (Array.isArray(calendar.months)) {
         let previousMonthX = -Infinity;
@@ -129,7 +140,7 @@ module.exports = async function handler(req, res) {
             if (!Number.isInteger(weekday) || weekday < 0 || weekday > 6 ||
                 !Number.isSafeInteger(count) || count < 0) return;
 
-            const color = /^#[0-9a-f]{6}$/i.test(day.color) ? day.color : palette[0];
+            const color = palette[levelFor(count)];
             const x = left + weekIndex * (cell + gap);
             const y = top + weekday * (cell + gap);
             const title = `${count} contribution${count === 1 ? '' : 's'} on ${day.date}`;
@@ -157,7 +168,7 @@ module.exports = async function handler(req, res) {
     const svg = [
         `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="title">`,
         `<title id="title">${total} public and private GitHub contributions in the last year</title>`,
-        '<style>text{fill:#667085;font:11px Arial,sans-serif}rect{shape-rendering:crispEdges}</style>',
+        '<style>text{fill:#6e5137;font:11px Arial,sans-serif}rect{shape-rendering:crispEdges}</style>',
         ...monthLabels,
         ...weekdayLabels,
         ...squares,
