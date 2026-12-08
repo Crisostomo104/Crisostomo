@@ -48,8 +48,14 @@ document.addEventListener('DOMContentLoaded', () => {
         applyTheme(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     }
 
+    let themeTimer;
     themeToggle?.addEventListener('click', () => {
         const nextTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            root.classList.add('theme-transitioning');
+            window.clearTimeout(themeTimer);
+            themeTimer = window.setTimeout(() => root.classList.remove('theme-transitioning'), 380);
+        }
         applyTheme(nextTheme);
         try { localStorage.setItem(themeStorageKey, nextTheme); } catch {}
     });
@@ -124,12 +130,19 @@ document.addEventListener('DOMContentLoaded', () => {
     /* ---------- Reveal on scroll ---------- */
     const revealEls = document.querySelectorAll('.reveal');
     if ('IntersectionObserver' in window) {
+        let initialReveal = true;
         const io = new IntersectionObserver((entries, obs) => {
-            requestAnimationFrame(() => {
+            const applyReveal = () => {
                 entries.forEach(en => {
                     if (en.isIntersecting) { en.target.classList.add('in'); obs.unobserve(en.target); }
                 });
-            });
+            };
+            if (initialReveal) {
+                initialReveal = false;
+                requestAnimationFrame(() => requestAnimationFrame(applyReveal));
+            } else {
+                requestAnimationFrame(applyReveal);
+            }
         }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
         revealEls.forEach(el => io.observe(el));
     } else {

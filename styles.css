@@ -50,6 +50,30 @@
     --grain: .16;
 }
 
+/* Smooth, mobile-friendly theme transition only while toggling */
+html.theme-transitioning body,
+html.theme-transitioning .site-header,
+html.theme-transitioning .hero,
+html.theme-transitioning .section,
+html.theme-transitioning .section-paper,
+html.theme-transitioning .site-footer,
+html.theme-transitioning .primary-nav,
+html.theme-transitioning .card,
+html.theme-transitioning .faq details,
+html.theme-transitioning .frame,
+html.theme-transitioning .activity-card,
+html.theme-transitioning .skills-card,
+html.theme-transitioning .form-card,
+html.theme-transitioning .btn,
+html.theme-transitioning .theme-toggle,
+html.theme-transitioning .nav-toggle,
+html.theme-transitioning .eyebrow,
+html.theme-transitioning .badge,
+html.theme-transitioning .tags li,
+html.theme-transitioning .stats > div {
+    transition: background-color .35s var(--ease), color .35s var(--ease), border-color .35s var(--ease) !important;
+}
+
 /* ---------- Reset / base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }
@@ -556,16 +580,20 @@ h2 { font-size: clamp(2.4rem, 6.2vw, 4.6rem); font-weight: 800; font-stretch: 85
 .site-footer :focus-visible { outline-color: var(--yellow); }
 
 /* ---------- Reveal: smooth per-section entrance on load and scroll ---------- */
-.js .reveal:not(.case) {
+.js .reveal:not(.case):not(.menu):not(.steps):not(.faq):not(.stats) {
     opacity: 0;
-    translate: 0 28px;
-    transition: opacity .7s var(--ease), translate .7s var(--ease);
+    translate: 0 24px;
+    will-change: opacity, translate;
+    transition: opacity .65s var(--ease), translate .65s var(--ease);
 }
-.js .reveal:not(.case).in { opacity: 1; translate: 0 0; }
-.js .hero-visual.reveal.in { transition-delay: .12s; }
-.js .stats.reveal.in { transition-delay: .22s; }
+.js .reveal:not(.case):not(.menu):not(.steps):not(.faq):not(.stats).in {
+    opacity: 1;
+    translate: 0 0;
+    will-change: auto;
+}
+.js .hero-visual.reveal.in { transition-delay: .1s; }
 .js .skills-card.reveal.in,
-.js .form-card.reveal.in { transition-delay: .12s; }
+.js .form-card.reveal.in { transition-delay: .1s; }
 
 .js .menu.reveal li,
 .js .steps.reveal li,
@@ -573,23 +601,29 @@ h2 { font-size: clamp(2.4rem, 6.2vw, 4.6rem); font-weight: 800; font-stretch: 85
 .js .stats.reveal > div {
     opacity: 0;
     translate: 0 20px;
-    transition: opacity .6s var(--ease), translate .6s var(--ease), transform .15s var(--ease);
+    will-change: opacity, translate;
+    transition: opacity .55s var(--ease), translate .55s var(--ease), transform .15s var(--ease);
 }
 .js .menu.reveal.in li,
 .js .steps.reveal.in li,
 .js .faq.reveal.in details,
-.js .stats.reveal.in > div { opacity: 1; translate: 0 0; }
+.js .stats.reveal.in > div {
+    opacity: 1;
+    translate: 0 0;
+    will-change: auto;
+}
+.js .stats.reveal.in > div:nth-child(1) { transition-delay: .16s; }
 .js .menu.reveal.in li:nth-child(2),
 .js .steps.reveal.in li:nth-child(2),
-.js .faq.reveal.in details:nth-child(2),
-.js .stats.reveal.in > div:nth-child(2) { transition-delay: .08s; }
+.js .faq.reveal.in details:nth-child(2) { transition-delay: .07s; }
+.js .stats.reveal.in > div:nth-child(2) { transition-delay: .22s; }
 .js .menu.reveal.in li:nth-child(3),
 .js .steps.reveal.in li:nth-child(3),
-.js .faq.reveal.in details:nth-child(3),
-.js .stats.reveal.in > div:nth-child(3) { transition-delay: .16s; }
+.js .faq.reveal.in details:nth-child(3) { transition-delay: .14s; }
+.js .stats.reveal.in > div:nth-child(3) { transition-delay: .28s; }
 .js .menu.reveal.in li:nth-child(4),
 .js .steps.reveal.in li:nth-child(4),
-.js .faq.reveal.in details:nth-child(4) { transition-delay: .24s; }
+.js .faq.reveal.in details:nth-child(4) { transition-delay: .21s; }
 
 .js .case.reveal .frame { opacity: 0; transform: translateY(40px) rotate(-3deg); transition: opacity .6s var(--ease), transform .8s var(--ease); }
 .js .case.reveal.in .frame { opacity: 1; transform: rotate(-1deg); }

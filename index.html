@@ -15,7 +15,17 @@
     {"@context":"https://schema.org","@type":"Person","name":"John Lodie Crisostomo","jobTitle":"Web Developer","email":"johnlodiecrisostomo104@gmail.com","sameAs":["https://github.com/Crisostomo104","https://www.linkedin.com/in/john-lodie-crisostomo-545b59369/"]}
     </script>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%23df6e23%22/><text x=%2250%22 y=%2265%22 font-family=%22Arial%22 font-size=%2238%22 font-weight=%22bold%22 fill=%22%23fff3bc%22 text-anchor=%22middle%22>JLC</text></svg>">
-    <script>document.documentElement.classList.add('js');</script>
+    <script>
+    (function(){
+        var r = document.documentElement;
+        r.classList.add('js');
+        try {
+            var t = localStorage.getItem('portfolio-theme');
+            if (t !== 'light' && t !== 'dark') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            r.setAttribute('data-theme', t);
+        } catch (e) {}
+    })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Serif:ital@0;1&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
