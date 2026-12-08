@@ -555,12 +555,49 @@ h2 { font-size: clamp(2.4rem, 6.2vw, 4.6rem); font-weight: 800; font-stretch: 85
 .site-footer a:hover { color: var(--yellow); text-decoration: underline; }
 .site-footer :focus-visible { outline-color: var(--yellow); }
 
-/* ---------- Reveal: one orchestrated landing, not fade-ups everywhere ---------- */
+/* ---------- Reveal: smooth per-section entrance on load and scroll ---------- */
+.js .reveal:not(.case) {
+    opacity: 0;
+    translate: 0 28px;
+    transition: opacity .7s var(--ease), translate .7s var(--ease);
+}
+.js .reveal:not(.case).in { opacity: 1; translate: 0 0; }
+.js .hero-visual.reveal.in { transition-delay: .12s; }
+.js .stats.reveal.in { transition-delay: .22s; }
+.js .skills-card.reveal.in,
+.js .form-card.reveal.in { transition-delay: .12s; }
+
+.js .menu.reveal li,
+.js .steps.reveal li,
+.js .faq.reveal details,
+.js .stats.reveal > div {
+    opacity: 0;
+    translate: 0 20px;
+    transition: opacity .6s var(--ease), translate .6s var(--ease), transform .15s var(--ease);
+}
+.js .menu.reveal.in li,
+.js .steps.reveal.in li,
+.js .faq.reveal.in details,
+.js .stats.reveal.in > div { opacity: 1; translate: 0 0; }
+.js .menu.reveal.in li:nth-child(2),
+.js .steps.reveal.in li:nth-child(2),
+.js .faq.reveal.in details:nth-child(2),
+.js .stats.reveal.in > div:nth-child(2) { transition-delay: .08s; }
+.js .menu.reveal.in li:nth-child(3),
+.js .steps.reveal.in li:nth-child(3),
+.js .faq.reveal.in details:nth-child(3),
+.js .stats.reveal.in > div:nth-child(3) { transition-delay: .16s; }
+.js .menu.reveal.in li:nth-child(4),
+.js .steps.reveal.in li:nth-child(4),
+.js .faq.reveal.in details:nth-child(4) { transition-delay: .24s; }
+
 .js .case.reveal .frame { opacity: 0; transform: translateY(40px) rotate(-3deg); transition: opacity .6s var(--ease), transform .8s var(--ease); }
 .js .case.reveal.in .frame { opacity: 1; transform: rotate(-1deg); }
 .js .case:nth-child(even).reveal .frame { transform: translateY(40px) rotate(3deg); }
 .js .case:nth-child(even).reveal.in .frame { transform: rotate(1deg); }
 .js .case.reveal.in:hover .frame { transform: rotate(0); }
+.js .case.reveal .case-body { opacity: 0; translate: 0 24px; transition: opacity .65s var(--ease) .1s, translate .65s var(--ease) .1s; }
+.js .case.reveal.in .case-body { opacity: 1; translate: 0 0; }
 /* stamps land with a thunk */
 .js .case.reveal .stamp { opacity: 0; transform: rotate(-9deg) scale(1.9); }
 .js .case.reveal.in .stamp { opacity: 1; transform: rotate(-9deg) scale(1); transition: opacity .15s .55s, transform .28s cubic-bezier(.3, 1.6, .5, 1) .55s; }
@@ -632,6 +669,12 @@ h2 { font-size: clamp(2.4rem, 6.2vw, 4.6rem); font-weight: 800; font-stretch: 85
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    .js .reveal:not(.case),
+    .js .case.reveal .case-body,
+    .js .menu.reveal li,
+    .js .steps.reveal li,
+    .js .faq.reveal details,
+    .js .stats.reveal > div { opacity: 1; translate: none; }
     .js .case.reveal .frame, .js .case.reveal .stamp { opacity: 1; }
     .js .case.reveal .frame { transform: rotate(-1deg); }
     .js .case:nth-child(even).reveal .frame { transform: rotate(1deg); }

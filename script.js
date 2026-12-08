@@ -125,8 +125,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const revealEls = document.querySelectorAll('.reveal');
     if ('IntersectionObserver' in window) {
         const io = new IntersectionObserver((entries, obs) => {
-            entries.forEach(en => {
-                if (en.isIntersecting) { en.target.classList.add('in'); obs.unobserve(en.target); }
+            requestAnimationFrame(() => {
+                entries.forEach(en => {
+                    if (en.isIntersecting) { en.target.classList.add('in'); obs.unobserve(en.target); }
+                });
             });
         }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
         revealEls.forEach(el => io.observe(el));
