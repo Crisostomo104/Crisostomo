@@ -602,41 +602,64 @@ h2 { font-size: clamp(2.4rem, 6.2vw, 4.6rem); font-weight: 800; font-stretch: 85
 .wizard-question:focus { outline: none; }
 .wizard-hint { margin: .35rem 0 1rem; font: 400 1.05rem/1.4 var(--font-serif); color: #6e4a24; }
 
-.choice-grid { display: grid; gap: .7rem; }
+.choice-grid { display: grid; gap: .75rem; }
 .choice {
-    position: relative; display: flex; align-items: center; gap: .85rem; width: 100%;
-    padding: .75rem .85rem; text-align: left; cursor: pointer;
+    position: relative; display: flex; align-items: center; gap: .75rem; width: 100%;
+    padding: .62rem .8rem; text-align: left; cursor: pointer;
     color: var(--ink); background: #fffdf6;
-    border: 3px solid var(--ink); border-radius: 10px;
-    box-shadow: 4px 4px 0 rgba(61, 31, 10, .9);
+    border: 3px solid var(--ink); border-radius: 8px;
+    box-shadow: 3px 3px 0 rgba(61, 31, 10, .9);
     transition: transform .16s var(--ease), box-shadow .16s var(--ease), background-color .16s var(--ease);
 }
-.choice:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 rgba(61, 31, 10, .9); }
+.choice:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 rgba(61, 31, 10, .9); }
 .choice:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 rgba(61, 31, 10, .9); }
 .choice:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 .choice[aria-checked="true"] {
-    background: var(--yellow); transform: translate(2px, 2px);
-    box-shadow: 1px 1px 0 rgba(61, 31, 10, .9);
+    background: var(--yellow);
+    box-shadow: 4px 4px 0 var(--red);
 }
 .choice-num {
-    display: grid; place-items: center; flex: none; width: 38px; height: 38px;
-    border: 2px solid var(--ink); border-radius: 8px; background: rgba(61, 31, 10, .06);
-    font: 700 .8rem/1 var(--font-mono);
+    display: grid; place-items: center; flex: none; width: 34px; height: 34px;
+    border: 2px solid var(--ink); border-radius: 7px; background: rgba(61, 31, 10, .06);
+    font: 700 .72rem/1 var(--font-mono);
     transition: background-color .16s var(--ease), color .16s var(--ease);
 }
 .choice[aria-checked="true"] .choice-num { background: var(--ink); color: var(--yellow); }
-.choice-text { display: grid; gap: .1rem; flex: 1; min-width: 0; }
-.choice-text strong { font: 700 1.05rem/1.1 var(--font-display); font-stretch: 90%; }
-.choice-text small { font: 400 .92rem/1.3 var(--font-serif); color: #6e4a24; }
+.choice-text { display: grid; gap: .08rem; flex: 1; min-width: 0; }
+.choice-text strong { font: 700 1rem/1.1 var(--font-display); font-stretch: 90%; }
+.choice-text small { font: 400 .88rem/1.3 var(--font-serif); color: #6e4a24; }
 .choice[aria-checked="true"] .choice-text small { color: #4a2a10; }
 .choice-tick {
-    display: grid; place-items: center; flex: none; width: 28px; height: 28px;
+    display: grid; place-items: center; flex: none; width: 26px; height: 26px;
     border: 2px solid var(--ink); border-radius: 50%; background: var(--red); color: var(--ink);
     opacity: 0; transform: scale(.55) rotate(-35deg);
     transition: opacity .18s var(--ease), transform .3s cubic-bezier(.3, 1.6, .5, 1);
 }
 .choice[aria-checked="true"] .choice-tick { opacity: 1; transform: scale(1) rotate(0); }
-.choice-tick .i { width: 16px; height: 16px; stroke-width: 3; }
+.choice-tick .i { width: 14px; height: 14px; stroke-width: 3; }
+
+/* “Clear my answer” appears only when a choice is selected. */
+.wizard-clear-wrap {
+    display: grid; grid-template-rows: 0fr; margin-bottom: 0;
+    opacity: 0; visibility: hidden;
+    transition: grid-template-rows .3s var(--ease), opacity .22s var(--ease), margin-bottom .3s var(--ease), visibility 0s linear .3s;
+}
+.wizard-clear-inner { min-height: 0; overflow: hidden; display: flex; justify-content: flex-end; }
+.wizard-clear {
+    display: inline-flex; align-items: center; gap: .35rem;
+    margin-top: .1rem; padding: .1rem 0;
+    background: transparent; border: 0; cursor: pointer;
+    font: 700 .78rem/1.2 var(--font-mono); color: #8a4a12;
+    text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px;
+    transition: color .15s var(--ease);
+}
+.wizard-clear:hover { color: var(--red); }
+.wizard-clear .i { width: 14px; height: 14px; stroke-width: 3; }
+.wizard-clear-wrap.is-visible {
+    grid-template-rows: 1fr; margin-bottom: .6rem;
+    opacity: 1; visibility: visible;
+    transition: grid-template-rows .3s var(--ease), opacity .22s var(--ease), margin-bottom .3s var(--ease), visibility 0s;
+}
 
 .wizard-actions { display: flex; gap: .7rem; margin-top: 1.1rem; }
 .wizard-actions .btn { min-height: 52px; }
@@ -663,6 +686,12 @@ h2 { font-size: clamp(2.4rem, 6.2vw, 4.6rem); font-weight: 800; font-stretch: 85
 @media (max-width: 600px) {
     .wizard-status { font-size: .66rem; }
     .wizard-actions .btn-back { padding-inline: .55rem; }
+}
+
+/* ---------- SweetAlert: success modal auto-close timer ---------- */
+.swal2-container .swal2-timer-progress-bar {
+    height: 8px;
+    background: repeating-linear-gradient(90deg, var(--red) 0 12px, var(--yellow) 12px 24px);
 }
 
 /* ---------- Footer ---------- */

@@ -221,9 +221,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('contactForm');
     const wizard = document.getElementById('contactWizard');
     if (form && wizard) {
-        const toast = (icon, title, text) => {
+        const toast = (icon, title, text, options = {}) => {
             if (window.Swal) {
-                return Swal.fire({ icon, title, text, confirmButtonColor: '#df6e23' });
+                return Swal.fire({ icon, title, text, confirmButtonColor: '#df6e23', ...options });
             }
             alert(title + '\n' + text); // fallback if the CDN script is blocked
         };
@@ -304,16 +304,33 @@ document.addEventListener('DOMContentLoaded', () => {
         /* Choice buttons: only one selected per question. */
         form.querySelectorAll('.choice-grid').forEach(group => {
             const choices = [...group.querySelectorAll('.choice')];
+            const step = group.closest('.wizard-step');
+            const clearWrap = step.querySelector('[data-clear-wrap]');
+            const clearButton = step.querySelector('[data-clear]');
+            const next = step.querySelector('[data-next]');
+            const field = choices[0].dataset.field;
+
             const select = (choice, moveFocus) => {
                 choices.forEach(other => {
                     const on = other === choice;
                     other.setAttribute('aria-checked', String(on));
                     other.tabIndex = on ? 0 : -1;
                 });
-                selections[choice.dataset.field] = choice.dataset.value;
-                const next = choice.closest('.wizard-step').querySelector('[data-next]');
+                selections[field] = choice.dataset.value;
                 if (next) next.disabled = false;
+                if (clearWrap) clearWrap.classList.add('is-visible');
                 if (moveFocus) choice.focus();
+            };
+
+            const clear = () => {
+                selections[field] = '';
+                choices.forEach((choice, i) => {
+                    choice.setAttribute('aria-checked', 'false');
+                    choice.tabIndex = i === 0 ? 0 : -1;
+                });
+                if (next) next.disabled = true;
+                if (clearWrap) clearWrap.classList.remove('is-visible');
+                choices[0].focus();
             };
 
             choices.forEach((choice, i) => {
@@ -334,6 +351,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     select(nextChoice, true);
                 });
             });
+
+            if (clearButton) clearButton.addEventListener('click', clear);
         });
 
         form.querySelectorAll('[data-next]').forEach(button => {
@@ -372,6 +391,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 [...group.querySelectorAll('.choice')].forEach((choice, i) => { choice.tabIndex = i === 0 ? 0 : -1; });
             });
             form.querySelectorAll('[data-next]').forEach(button => { button.disabled = true; });
+            form.querySelectorAll('[data-clear-wrap]').forEach(wrap => wrap.classList.remove('is-visible'));
             emailError.hidden = true;
             emailInput.removeAttribute('aria-invalid');
             sendBtn.disabled = false;
@@ -429,7 +449,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 const json = await res.json();
                 if (res.ok) {
-                    toast('success', 'Sent!', 'Thanks for reaching out. I will reply to ' + email + ' soon.');
+                    toast('success', 'Sent!', 'Thanks for reaching out. I will reply to ' + email + ' soon.', {
+                        timer: 15000,
+                        timerProgressBar: true
+                    });
                     resetWizard();
                 } else {
                     toast('error', 'Error', json.message || 'Please try again.');
