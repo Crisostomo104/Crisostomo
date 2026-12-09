@@ -217,41 +217,232 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     stripUrl();
 
-    /* ---------- Contact form (Web3Forms) ---------- */
+    /* ---------- Contact form: three-step inquiry wizard ---------- */
     const form = document.getElementById('contactForm');
-    const toast = (icon, title, text) => {
-        if (window.Swal) {
-            return Swal.fire({ icon, title, text, confirmButtonColor: '#df6e23' });
-        }
-        alert(title + '\n' + text); // fallback if the CDN script is blocked
-    };
-
-    form.addEventListener('submit', async e => {
-        e.preventDefault();
-        const data = Object.fromEntries(new FormData(form));
-        if (!data.name.trim() || !data.email.trim() || !data.message.trim()) {
-            return toast('warning', 'Almost there', 'Please fill out all fields.');
-        }
-        const btn = form.querySelector('button[type="submit"]');
-        btn.disabled = true;
-        btn.textContent = 'Sending…';
-        try {
-            const res = await fetch('https://api.web3forms.com/submit', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                body: JSON.stringify(data)
-            });
-            const json = await res.json();
-            if (res.ok) {
-                toast('success', 'Sent!', 'Thanks for reaching out. I will reply soon.');
-                form.reset();
-            } else {
-                toast('error', 'Error', json.message || 'Please try again.');
+    const wizard = document.getElementById('contactWizard');
+    if (form && wizard) {
+        const toast = (icon, title, text) => {
+            if (window.Swal) {
+                return Swal.fire({ icon, title, text, confirmButtonColor: '#df6e23' });
             }
-        } catch (err) {
-            toast('error', 'Network error', 'Something went wrong. Please try again later or email me directly.');
-        }
-        btn.disabled = false;
-        btn.textContent = 'Send Inquiry';
-    });
+            alert(title + '\n' + text); // fallback if the CDN script is blocked
+        };
+
+        const steps = [...form.querySelectorAll('.wizard-step')];
+        const viewport = document.getElementById('wizardViewport');
+        const meter = document.getElementById('wizardMeter');
+        const meterFill = document.getElementById('wizardMeterFill');
+        const countEl = document.getElementById('wizardCount');
+        const labelEl = document.getElementById('wizardLabel');
+        const emailInput = document.getElementById('f-email');
+        const emailError = document.getElementById('emailError');
+        const sendBtn = document.getElementById('sendBtn');
+        const hiddenType = document.getElementById('fieldType');
+        const hiddenSize = document.getElementById('fieldSize');
+        const hiddenMessage = document.getElementById('fieldMessage');
+        const subjectInput = document.getElementById('formSubject');
+        const stepLabels = ['Project type', 'Project size', 'Email'];
+        const reduceWizardMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const selections = { project_type: '', project_size: '' };
+        let currentStep = 0;
+        let stepAnimating = false;
+
+        const updateProgress = () => {
+            meterFill.style.width = ((currentStep + 1) / steps.length * 100) + '%';
+            meter.setAttribute('aria-valuenow', String(currentStep + 1));
+            countEl.textContent = 'Step ' + (currentStep + 1) + ' of ' + steps.length;
+            labelEl.textContent = stepLabels[currentStep];
+        };
+
+        const focusStep = index => {
+            const heading = steps[index].querySelector('.wizard-question');
+            if (heading) heading.focus({ preventScroll: true });
+        };
+
+        /* Animate the height and slide the old step out / new step in. */
+        const showStep = (index, direction) => {
+            if (stepAnimating || index === currentStep || index < 0 || index >= steps.length) return;
+            const from = steps[currentStep];
+            const to = steps[index];
+
+            if (reduceWizardMotion) {
+                from.classList.remove('is-active');
+                to.classList.add('is-active');
+                currentStep = index;
+                updateProgress();
+                focusStep(index);
+                return;
+            }
+
+            stepAnimating = true;
+            viewport.style.height = from.offsetHeight + 'px';
+            viewport.style.setProperty('--dir', direction < 0 ? '-1' : '1');
+
+            from.classList.remove('is-active');
+            from.classList.add('is-leaving');
+            to.classList.add('is-active', 'is-entering');
+
+            void to.offsetHeight; // measure the incoming step before resizing
+            viewport.style.height = to.offsetHeight + 'px';
+            currentStep = index;
+            updateProgress();
+
+            let finished = false;
+            const finish = () => {
+                if (finished) return;
+                finished = true;
+                from.classList.remove('is-leaving');
+                to.classList.remove('is-entering');
+                viewport.style.height = '';
+                stepAnimating = false;
+                focusStep(index);
+            };
+            to.addEventListener('animationend', finish, { once: true });
+            window.setTimeout(finish, 500); // safety net if the animation is skipped
+        };
+
+        /* Choice buttons: only one selected per question. */
+        form.querySelectorAll('.choice-grid').forEach(group => {
+            const choices = [...group.querySelectorAll('.choice')];
+            const select = (choice, moveFocus) => {
+                choices.forEach(other => {
+                    const on = other === choice;
+                    other.setAttribute('aria-checked', String(on));
+                    other.tabIndex = on ? 0 : -1;
+                });
+                selections[choice.dataset.field] = choice.dataset.value;
+                const next = choice.closest('.wizard-step').querySelector('[data-next]');
+                if (next) next.disabled = false;
+                if (moveFocus) choice.focus();
+            };
+
+            choices.forEach((choice, i) => {
+                choice.tabIndex = i === 0 ? 0 : -1;
+                choice.addEventListener('click', () => select(choice, false));
+                choice.addEventListener('keydown', event => {
+                    if (event.key === ' ' || event.key === 'Enter') {
+                        event.preventDefault();
+                        select(choice, true);
+                        return;
+                    }
+                    let dir = 0;
+                    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') dir = 1;
+                    else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') dir = -1;
+                    else return;
+                    event.preventDefault();
+                    const nextChoice = choices[(choices.indexOf(choice) + dir + choices.length) % choices.length];
+                    select(nextChoice, true);
+                });
+            });
+        });
+
+        form.querySelectorAll('[data-next]').forEach(button => {
+            button.addEventListener('click', () => {
+                const index = steps.indexOf(button.closest('.wizard-step'));
+                if (index === 0 && !selections.project_type) return;
+                if (index === 1 && !selections.project_size) return;
+                showStep(index + 1, 1);
+            });
+        });
+
+        form.querySelectorAll('[data-back]').forEach(button => {
+            button.addEventListener('click', () => {
+                showStep(steps.indexOf(button.closest('.wizard-step')) - 1, -1);
+            });
+        });
+
+        const isValidEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+
+        emailInput.addEventListener('input', () => {
+            if (!emailError.hidden) {
+                emailError.hidden = true;
+                emailInput.removeAttribute('aria-invalid');
+            }
+        });
+
+        const resetWizard = () => {
+            form.reset();
+            selections.project_type = '';
+            selections.project_size = '';
+            hiddenType.value = '';
+            hiddenSize.value = '';
+            hiddenMessage.value = '';
+            form.querySelectorAll('.choice').forEach(choice => choice.setAttribute('aria-checked', 'false'));
+            form.querySelectorAll('.choice-grid').forEach(group => {
+                [...group.querySelectorAll('.choice')].forEach((choice, i) => { choice.tabIndex = i === 0 ? 0 : -1; });
+            });
+            form.querySelectorAll('[data-next]').forEach(button => { button.disabled = true; });
+            emailError.hidden = true;
+            emailInput.removeAttribute('aria-invalid');
+            sendBtn.disabled = false;
+            sendBtn.textContent = 'Send inquiry';
+            currentStep = 0;
+            steps.forEach((step, i) => step.classList.toggle('is-active', i === 0));
+            viewport.style.height = '';
+            updateProgress();
+        };
+
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const email = emailInput.value.trim();
+
+            if (!isValidEmail(email)) {
+                emailError.hidden = false;
+                emailInput.setAttribute('aria-invalid', 'true');
+                emailInput.focus();
+                return;
+            }
+            if (!selections.project_type || !selections.project_size) {
+                return toast('warning', 'Almost there', 'Please finish the first two questions.');
+            }
+
+            hiddenType.value = selections.project_type;
+            hiddenSize.value = selections.project_size;
+            subjectInput.value = 'New project inquiry: ' + selections.project_type + ' · ' + selections.project_size;
+
+            const submitted = new Date().toLocaleString('en-PH', {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+                timeZone: 'Asia/Manila'
+            });
+
+            hiddenMessage.value = [
+                'New project inquiry',
+                '--------------------------------',
+                'Project type: ' + selections.project_type,
+                'Project size: ' + selections.project_size,
+                'Email: ' + email,
+                'Submitted: ' + submitted + ' (PHT)',
+                '',
+                'Reply directly to this email to reach the sender.'
+            ].join('\n');
+
+            sendBtn.disabled = true;
+            sendBtn.textContent = 'Sending…';
+
+            try {
+                const data = Object.fromEntries(new FormData(form));
+                const res = await fetch('https://api.web3forms.com/submit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const json = await res.json();
+                if (res.ok) {
+                    toast('success', 'Sent!', 'Thanks for reaching out. I will reply to ' + email + ' soon.');
+                    resetWizard();
+                } else {
+                    toast('error', 'Error', json.message || 'Please try again.');
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = 'Send inquiry';
+                }
+            } catch (error) {
+                toast('error', 'Network error', 'Something went wrong. Please try again later or email me directly.');
+                sendBtn.disabled = false;
+                sendBtn.textContent = 'Send inquiry';
+            }
+        });
+
+        updateProgress();
+    }
 });

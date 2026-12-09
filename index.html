@@ -438,37 +438,94 @@
 
             <div class="form-card reveal">
                 <p class="slip-head"><span>Project inquiry slip</span><span>No. 001</span></p>
-                <form id="contactForm" action="https://api.web3forms.com/submit" method="POST">
-                    <input type="hidden" name="access_key" value="5091a732-d07f-439f-a407-d91bb5877229">
-                    <input type="hidden" name="subject" value="New project inquiry from portfolio">
-                    <div class="field-row">
-                        <div class="field">
-                            <label for="f-name">Your name</label>
-                            <input id="f-name" type="text" name="name" autocomplete="name" placeholder="Juan Dela Cruz" required>
+                <div class="wizard" id="contactWizard">
+                    <div class="wizard-top">
+                        <div class="wizard-meter" id="wizardMeter" role="progressbar" aria-label="Inquiry progress" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
+                            <span class="wizard-meter-fill" id="wizardMeterFill"></span>
                         </div>
-                        <div class="field">
-                            <label for="f-email">Your email</label>
-                            <input id="f-email" type="email" name="email" autocomplete="email" placeholder="you@example.com" required>
+                        <p class="wizard-status" aria-live="polite"><span id="wizardCount">Step 1 of 3</span><span id="wizardLabel">Project type</span></p>
+                    </div>
+
+                    <form id="contactForm" action="https://api.web3forms.com/submit" method="POST" novalidate>
+                        <input type="hidden" name="access_key" value="5091a732-d07f-439f-a407-d91bb5877229">
+                        <input type="hidden" name="subject" id="formSubject" value="New project inquiry from portfolio">
+                        <input type="hidden" name="project_type" id="fieldType" value="">
+                        <input type="hidden" name="project_size" id="fieldSize" value="">
+                        <input type="hidden" name="message" id="fieldMessage" value="">
+
+                        <div class="wizard-viewport" id="wizardViewport">
+                            <!-- Step 1: project type -->
+                            <section class="wizard-step is-active" data-step="1" aria-labelledby="qType">
+                                <h3 class="wizard-question" id="qType" tabindex="-1">What do you need?</h3>
+                                <p class="wizard-hint">Pick the closest match. You can change it later.</p>
+                                <div class="choice-grid" role="radiogroup" aria-labelledby="qType">
+                                    <button type="button" class="choice" role="radio" aria-checked="false" data-field="project_type" data-value="Website">
+                                        <span class="choice-num" aria-hidden="true">01</span>
+                                        <span class="choice-text"><strong>Website</strong><small>A business or personal site</small></span>
+                                        <span class="choice-tick" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></span>
+                                    </button>
+                                    <button type="button" class="choice" role="radio" aria-checked="false" data-field="project_type" data-value="Online Store">
+                                        <span class="choice-num" aria-hidden="true">02</span>
+                                        <span class="choice-text"><strong>Online Store</strong><small>Sell products and take orders</small></span>
+                                        <span class="choice-tick" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></span>
+                                    </button>
+                                    <button type="button" class="choice" role="radio" aria-checked="false" data-field="project_type" data-value="Redesign">
+                                        <span class="choice-num" aria-hidden="true">03</span>
+                                        <span class="choice-text"><strong>Redesign</strong><small>Give an existing site a fresh look</small></span>
+                                        <span class="choice-tick" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></span>
+                                    </button>
+                                </div>
+                                <div class="wizard-actions">
+                                    <button type="button" class="btn btn-primary" data-next disabled>Proceed</button>
+                                </div>
+                            </section>
+
+                            <!-- Step 2: project size -->
+                            <section class="wizard-step" data-step="2" aria-labelledby="qSize">
+                                <h3 class="wizard-question" id="qSize" tabindex="-1">How big is the project?</h3>
+                                <p class="wizard-hint">A rough size is enough. We can adjust it later.</p>
+                                <div class="choice-grid" role="radiogroup" aria-labelledby="qSize">
+                                    <button type="button" class="choice" role="radio" aria-checked="false" data-field="project_size" data-value="Small">
+                                        <span class="choice-num" aria-hidden="true">S</span>
+                                        <span class="choice-text"><strong>Small</strong><small>A few pages or a quick fix</small></span>
+                                        <span class="choice-tick" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></span>
+                                    </button>
+                                    <button type="button" class="choice" role="radio" aria-checked="false" data-field="project_size" data-value="Medium">
+                                        <span class="choice-num" aria-hidden="true">M</span>
+                                        <span class="choice-text"><strong>Medium</strong><small>A full site with a few features</small></span>
+                                        <span class="choice-tick" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></span>
+                                    </button>
+                                    <button type="button" class="choice" role="radio" aria-checked="false" data-field="project_size" data-value="Large">
+                                        <span class="choice-num" aria-hidden="true">L</span>
+                                        <span class="choice-text"><strong>Large</strong><small>A custom system or a full store</small></span>
+                                        <span class="choice-tick" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></span>
+                                    </button>
+                                </div>
+                                <div class="wizard-actions">
+                                    <button type="button" class="btn btn-back" data-back>Back</button>
+                                    <button type="button" class="btn btn-primary" data-next disabled>Proceed</button>
+                                </div>
+                            </section>
+
+                            <!-- Step 3: email -->
+                            <section class="wizard-step" data-step="3" aria-labelledby="qEmail">
+                                <h3 class="wizard-question" id="qEmail" tabindex="-1">What's your email?</h3>
+                                <p class="wizard-hint">I'll reply here with questions and next steps.</p>
+                                <div class="field wizard-field">
+                                    <label class="wizard-visually-hidden" for="f-email">Your email</label>
+                                    <input id="f-email" type="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
+                                </div>
+                                <p class="wizard-error" id="emailError" role="alert" hidden>Please enter a valid email address.</p>
+                                <div class="wizard-actions">
+                                    <button type="button" class="btn btn-back" data-back>Back</button>
+                                    <button type="submit" class="btn btn-primary" id="sendBtn">Send inquiry</button>
+                                </div>
+                            </section>
                         </div>
-                    </div>
-                    <div class="field">
-                        <label for="f-type">What do you need?</label>
-                        <select id="f-type" name="project_type" required>
-                            <option value="" disabled selected>Select one</option>
-                            <option>Custom web system</option>
-                            <option>Business website</option>
-                            <option>SMS / Email integration</option>
-                            <option>Support or fixes</option>
-                            <option>Other</option>
-                        </select>
-                    </div>
-                    <div class="field">
-                        <label for="f-msg">Project details</label>
-                        <textarea id="f-msg" name="message" rows="5" placeholder="Tell me about your project, who will use it, and any deadline." required></textarea>
-                    </div>
-                    <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
-                    <button type="submit" class="btn btn-primary btn-block">Send inquiry</button>
-                </form>
+
+                        <input type="checkbox" name="botcheck" class="wizard-visually-hidden" tabindex="-1" autocomplete="off">
+                    </form>
+                </div>
             </div>
         </div>
     </section>
