@@ -533,7 +533,7 @@ h2 { font-size: clamp(2.4rem, 6.2vw, 4.6rem); font-weight: 800; font-stretch: 85
 .faq details[open]:not(.is-closing) .faq-answer p { padding-block: 1.1rem 1.3rem; }
 
 /* ---------- Contact: take a number ---------- */
-.contact-grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: clamp(2.5rem, 6vw, 5rem); align-items: start; }
+.contact-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(2.5rem, 6vw, 5rem); align-items: start; }
 .section-dark .eyebrow { background: var(--yellow); }
 .big-h { color: var(--yellow); font-size: clamp(3.4rem, 9.5vw, 7rem); font-stretch: 75%; line-height: .85; letter-spacing: -.045em; text-shadow: .045em .045em 0 var(--red); transform: rotate(-2deg); transform-origin: 0 100%; }
 .contact-list { display: grid; gap: 1rem; margin-top: 2rem; }
@@ -600,7 +600,8 @@ h2 { font-size: clamp(2.4rem, 6.2vw, 4.6rem); font-weight: 800; font-stretch: 85
 
 .wizard-question { font: 800 clamp(1.55rem, 4.5vw, 2rem)/1.05 var(--font-display); font-stretch: 85%; letter-spacing: -.03em; }
 .wizard-question:focus { outline: none; }
-.wizard-hint { margin: .35rem 0 1rem; font: 400 1.05rem/1.4 var(--font-serif); color: #6e4a24; }
+.wizard-hint-row { display: flex; align-items: baseline; margin: .35rem 0 1rem; }
+.wizard-hint { flex: 1; min-width: 0; margin: 0; font: 400 1.02rem/1.4 var(--font-serif); color: #6e4a24; text-wrap: pretty; }
 
 .choice-grid { display: grid; gap: .75rem; }
 .choice {
@@ -638,28 +639,23 @@ h2 { font-size: clamp(2.4rem, 6.2vw, 4.6rem); font-weight: 800; font-stretch: 85
 .choice[aria-checked="true"] .choice-tick { opacity: 1; transform: scale(1) rotate(0); }
 .choice-tick .i { width: 14px; height: 14px; stroke-width: 3; }
 
-/* “Clear my answer” appears only when a choice is selected. */
+/* “Clear my answer” sits inline with the hint and appears only after a choice. */
 .wizard-clear-wrap {
-    display: grid; grid-template-rows: 0fr; margin-bottom: 0;
-    opacity: 0; visibility: hidden;
-    transition: grid-template-rows .3s var(--ease), opacity .22s var(--ease), margin-bottom .3s var(--ease), visibility 0s linear .3s;
+    flex: none; max-width: 0; overflow: hidden; opacity: 0; visibility: hidden;
+    transition: max-width .35s var(--ease), opacity .2s var(--ease), margin-left .35s var(--ease), visibility 0s linear .35s;
 }
-.wizard-clear-inner { min-height: 0; overflow: hidden; display: flex; justify-content: flex-end; }
+.wizard-clear-inner { display: flex; justify-content: flex-start; }
 .wizard-clear {
     display: inline-flex; align-items: center; gap: .35rem;
-    margin-top: .1rem; padding: .1rem 0;
+    padding: 0; white-space: nowrap;
     background: transparent; border: 0; cursor: pointer;
-    font: 700 .78rem/1.2 var(--font-mono); color: #8a4a12;
+    font: 700 .75rem/1.2 var(--font-mono); color: #8a4a12;
     text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px;
     transition: color .15s var(--ease);
 }
 .wizard-clear:hover { color: var(--red); }
-.wizard-clear .i { width: 14px; height: 14px; stroke-width: 3; }
-.wizard-clear-wrap.is-visible {
-    grid-template-rows: 1fr; margin-bottom: .6rem;
-    opacity: 1; visibility: visible;
-    transition: grid-template-rows .3s var(--ease), opacity .22s var(--ease), margin-bottom .3s var(--ease), visibility 0s;
-}
+.wizard-clear .i { width: 13px; height: 13px; stroke-width: 3; }
+.wizard-clear-wrap.is-visible { max-width: 190px; opacity: 1; visibility: visible; margin-left: .65rem; transition: max-width .35s var(--ease), opacity .2s var(--ease), margin-left .35s var(--ease), visibility 0s; }
 
 .wizard-actions { display: flex; gap: .7rem; margin-top: 1.1rem; }
 .wizard-actions .btn { min-height: 52px; }
