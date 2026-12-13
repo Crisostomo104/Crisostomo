@@ -1,4 +1,4 @@
-const palette = ['#ad874f', '#ae6b27', '#99501e', '#803a17', '#652a12'];
+const palette = ['#edd5a2', '#fac46a', '#ffb034', '#ed8a24', '#df6e23'];
 const dayMs = 24 * 60 * 60 * 1000;
 const publicUrl = 'https://github-contributions-api.jogruber.de/v4/Crisostomo104';
 const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
