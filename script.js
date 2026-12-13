@@ -1,22 +1,38 @@
 document.addEventListener('DOMContentLoaded', () => {
     const root = document.documentElement;
-    const activityYear = document.getElementById('activityYear');
-    if (activityYear) {
+    const yearButtons = document.getElementById('activityYears');
+    if (yearButtons) {
         const panel = document.getElementById('activityPanel');
-        const chart = panel.querySelector('img');
+        let chart = panel.querySelector('img');
         const totalLabel = document.getElementById('activityTotal');
         const note = document.getElementById('activityNote');
         const legend = document.getElementById('activitySwatches');
         const currentYear = new Date().getUTCFullYear();
         const numberFormat = new Intl.NumberFormat('en-US');
         let request;
+        let activeYear;
+        let pendingYear;
         let chartUrl;
         let publicCalendar;
 
         const setYears = (years, selectedYear) => {
-            activityYear.replaceChildren(...years.map(year => new Option(year, year)));
-            activityYear.value = String(selectedYear);
-            activityYear.disabled = years.length < 2;
+            const existing = new Map([...yearButtons.children].map(button => [Number(button.value), button]));
+            const buttons = years.map(year => {
+                const button = existing.get(year) ?? document.createElement('button');
+                button.type = 'button';
+                button.value = year;
+                button.textContent = year;
+                button.setAttribute('aria-pressed', String(year === selectedYear));
+                return button;
+            });
+            if (buttons.length === existing.size && buttons.every((button, index) => button === yearButtons.children[index])) return;
+
+            const focused = yearButtons.contains(document.activeElement) ? document.activeElement : null;
+            yearButtons.replaceChildren(...buttons);
+            if (focused) {
+                const target = buttons.includes(focused) ? focused : buttons.find(button => Number(button.value) === selectedYear);
+                target?.focus({ preventScroll: true });
+            }
         };
 
         const getActivity = async (year, signal) => {
@@ -44,17 +60,16 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const loadActivity = async year => {
+            if (year === pendingYear || (pendingYear === undefined && year === activeYear)) return;
             request?.abort();
             const controller = new AbortController();
             request = controller;
-            panel.hidden = true;
-            note.hidden = true;
-            totalLabel.textContent = `Loading contributions for ${year}…`;
-            if (chartUrl) {
-                chart.removeAttribute('src');
-                URL.revokeObjectURL(chartUrl);
-                chartUrl = undefined;
-            }
+            pendingYear = year;
+            panel.setAttribute('aria-busy', 'true');
+            chart.classList.remove('activity-chart-enter');
+            const status = activeYear === undefined ? totalLabel : note;
+            status.textContent = `Loading contributions for ${year}…`;
+            let nextUrl;
 
             try {
                 const { svg, total, years, palette, year: responseYear, authenticated } = await getActivity(year, controller.signal);
@@ -65,10 +80,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 const label = `${numberFormat.format(total)} contribution${total === 1 ? '' : 's'} in ${year}`;
+                const nextChart = chart.cloneNode(false);
+                nextUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+                nextChart.src = nextUrl;
+                nextChart.alt = `${label}, grouped by day and week`;
+                await nextChart.decode();
+                if (controller.signal.aborted) return;
+
+                if (activeYear !== undefined) nextChart.classList.add('activity-chart-enter');
+                chart.replaceWith(nextChart);
+                chart = nextChart;
+                if (chartUrl) URL.revokeObjectURL(chartUrl);
+                chartUrl = nextUrl;
+                nextUrl = undefined;
+                activeYear = year;
                 totalLabel.textContent = label;
-                chart.alt = `${label}, grouped by day and week`;
-                chartUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-                chart.src = chartUrl;
                 legend.replaceChildren(...palette.map(color => {
                     const swatch = document.createElement('span');
                     swatch.className = 'activity-swatch';
@@ -85,13 +111,22 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (error) {
                 if (controller.signal.aborted) return;
                 console.error('Unable to load GitHub activity:', error);
-                totalLabel.textContent = `Contributions for ${year} are temporarily unavailable.`;
+                status.textContent = `Contributions for ${year} are temporarily unavailable.`;
+            } finally {
+                if (nextUrl) URL.revokeObjectURL(nextUrl);
+                if (!controller.signal.aborted) {
+                    pendingYear = undefined;
+                    panel.removeAttribute('aria-busy');
+                }
             }
         };
 
         document.getElementById('activityToolbar').hidden = false;
         setYears([currentYear], currentYear);
-        activityYear.addEventListener('change', () => loadActivity(Number(activityYear.value)));
+        yearButtons.addEventListener('click', event => {
+            const button = event.target.closest('button');
+            if (button) loadActivity(Number(button.value));
+        });
         loadActivity(currentYear);
     }
 

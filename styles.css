@@ -513,11 +513,13 @@ h2 { font-size: clamp(2.4rem, 6.2vw, 4.6rem); font-weight: 800; font-stretch: 85
     font: 700 .85rem/1.4 var(--font-mono);
 }
 .activity-toolbar[hidden] { display: none; }
-.activity-toolbar label { display: inline-flex; align-items: center; gap: .5rem; }
-.activity-toolbar select {
-    padding: .3rem .5rem; border: 2px solid var(--line);
-    background: var(--card); color: var(--fg); font: inherit;
+.activity-years { display: flex; flex-wrap: wrap; gap: .4rem; }
+.activity-years button {
+    min-height: 36px; padding: .35rem .7rem; border: 2px solid var(--line);
+    background: var(--card); color: var(--fg); font: inherit; cursor: pointer;
 }
+.activity-years button:hover { background: var(--slip); }
+.activity-years button[aria-pressed="true"] { background: var(--yellow); color: var(--ink); }
 .activity-panel { background: #fff3bc; color: #5b3a1b; }
 .activity-chart { overflow-x: auto; padding: .8rem; scrollbar-width: thin; scrollbar-color: transparent transparent; }
 .activity-chart:hover, .activity-chart:focus-within { scrollbar-color: rgba(61, 31, 10, .35) transparent; }
@@ -526,6 +528,15 @@ h2 { font-size: clamp(2.4rem, 6.2vw, 4.6rem); font-weight: 800; font-stretch: 85
 .activity-chart::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
 .activity-chart:hover::-webkit-scrollbar-thumb, .activity-chart:focus-within::-webkit-scrollbar-thumb { background: rgba(61, 31, 10, .35); }
 .activity-chart img { width: 100%; min-width: 620px; max-width: 100%; height: auto; }
+@media (prefers-reduced-motion: no-preference) {
+    .activity-chart img { transition: opacity 180ms ease; }
+    .activity-panel[aria-busy="true"] img { opacity: .55; }
+    .activity-chart .activity-chart-enter { animation: activity-chart-enter 280ms ease-out both; }
+    @keyframes activity-chart-enter {
+        from { opacity: .55; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+}
 .activity-legend, .activity-swatches { display: flex; align-items: center; gap: .35rem; }
 .activity-legend { justify-content: flex-end; padding: 0 .8rem .75rem; font: 700 .75rem/1 var(--font-mono); }
 .activity-swatch { width: .75rem; height: .75rem; }

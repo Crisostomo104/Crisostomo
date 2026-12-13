@@ -387,7 +387,7 @@
                 </div>
                 <div class="activity-toolbar" id="activityToolbar" hidden>
                     <p id="activityTotal" role="status"></p>
-                    <label for="activityYear">Year <select id="activityYear" disabled></select></label>
+                    <div class="activity-years" id="activityYears" role="group" aria-label="Contribution year"></div>
                 </div>
                 <div class="activity-panel" id="activityPanel" hidden>
                     <div class="activity-chart" role="region" aria-label="GitHub contributions chart, scroll horizontally to view all weeks" tabindex="0">
@@ -399,7 +399,7 @@
                         <span>More</span>
                     </div>
                 </div>
-                <p class="activity-note" id="activityNote" hidden></p>
+                <p class="activity-note" id="activityNote" role="status" hidden></p>
                 <noscript><p class="activity-note">Enable JavaScript to view the contribution heatmap.</p></noscript>
             </div>
         </div>
