@@ -507,13 +507,28 @@ h2 { font-size: clamp(2.4rem, 6.2vw, 4.6rem); font-weight: 800; font-stretch: 85
     text-underline-offset: 4px;
 }
 .activity-head a:hover { color: var(--red); }
-.activity-chart { overflow-x: auto; padding: .8rem; background: #fff3bc; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.activity-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: .6rem 1rem; margin-bottom: .65rem;
+    font: 700 .85rem/1.4 var(--font-mono);
+}
+.activity-toolbar[hidden] { display: none; }
+.activity-toolbar label { display: inline-flex; align-items: center; gap: .5rem; }
+.activity-toolbar select {
+    padding: .3rem .5rem; border: 2px solid var(--line);
+    background: var(--card); color: var(--fg); font: inherit;
+}
+.activity-panel { background: #fff3bc; color: #5b3a1b; }
+.activity-chart { overflow-x: auto; padding: .8rem; scrollbar-width: thin; scrollbar-color: transparent transparent; }
 .activity-chart:hover, .activity-chart:focus-within { scrollbar-color: rgba(61, 31, 10, .35) transparent; }
 .activity-chart::-webkit-scrollbar { height: 8px; }
 .activity-chart::-webkit-scrollbar-track { background: transparent; }
 .activity-chart::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
 .activity-chart:hover::-webkit-scrollbar-thumb, .activity-chart:focus-within::-webkit-scrollbar-thumb { background: rgba(61, 31, 10, .35); }
 .activity-chart img { width: 100%; min-width: 620px; max-width: 100%; height: auto; }
+.activity-legend, .activity-swatches { display: flex; align-items: center; gap: .35rem; }
+.activity-legend { justify-content: flex-end; padding: 0 .8rem .75rem; font: 700 .75rem/1 var(--font-mono); }
+.activity-swatch { width: .75rem; height: .75rem; }
 .activity-note { margin-top: .9rem; color: var(--muted); font: 400 .76rem/1.5 var(--font-mono); }
 
 /* ---------- FAQ ---------- */

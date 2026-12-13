@@ -375,7 +375,7 @@
                 <span class="ghost-num" aria-hidden="true">5</span>
                 <p class="eyebrow">Chapter five · On GitHub</p>
                 <h2>A year of building</h2>
-                <p class="lead">My public coding activity, week by week.</p>
+                <p class="lead">My GitHub activity, week by week.</p>
             </header>
             <div class="activity-card reveal">
                 <div class="activity-head">
@@ -385,16 +385,22 @@
                         <svg class="i" aria-hidden="true"><use href="#i-external"/></svg>
                     </a>
                 </div>
-                <div class="activity-chart" role="region" aria-label="GitHub contributions chart; scroll horizontally to view all weeks">
-                    <img
-                        src="https://ghchart.rshah.org/ffb034/Crisostomo104"
-                        alt="GitHub contribution activity for Crisostomo104 over the past year"
-                        width="663"
-                        height="104"
-                        loading="lazy"
-                    >
+                <div class="activity-toolbar" id="activityToolbar" hidden>
+                    <p id="activityTotal" role="status"></p>
+                    <label for="activityYear">Year <select id="activityYear" disabled></select></label>
                 </div>
-                <p class="activity-note" id="activityNote" role="status" aria-live="polite">Showing public contributions only until private contribution counts are enabled.</p>
+                <div class="activity-panel" id="activityPanel" hidden>
+                    <div class="activity-chart" role="region" aria-label="GitHub contributions chart, scroll horizontally to view all weeks" tabindex="0">
+                        <img alt="" width="663" height="104">
+                    </div>
+                    <div class="activity-legend" role="group" aria-label="Daily contributions from less to more">
+                        <span>Less</span>
+                        <span class="activity-swatches" id="activitySwatches" aria-hidden="true"></span>
+                        <span>More</span>
+                    </div>
+                </div>
+                <p class="activity-note" id="activityNote" hidden></p>
+                <noscript><p class="activity-note">Enable JavaScript to view the contribution heatmap.</p></noscript>
             </div>
         </div>
     </section>
@@ -559,6 +565,7 @@
     </div>
 </footer>
 
+<script src="contribution-calendar.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

@@ -1,30 +1,98 @@
 document.addEventListener('DOMContentLoaded', () => {
     const root = document.documentElement;
-    const activityChart = document.querySelector('.activity-chart img');
-    if (activityChart) {
-        const chartUrl = new URL(activityChart.src);
-        chartUrl.searchParams.set('refresh', Date.now().toString());
-        activityChart.src = chartUrl.toString();
+    const activityYear = document.getElementById('activityYear');
+    if (activityYear) {
+        const panel = document.getElementById('activityPanel');
+        const chart = panel.querySelector('img');
+        const totalLabel = document.getElementById('activityTotal');
+        const note = document.getElementById('activityNote');
+        const legend = document.getElementById('activitySwatches');
+        const currentYear = new Date().getUTCFullYear();
+        const numberFormat = new Intl.NumberFormat('en-US');
+        let request;
+        let chartUrl;
+        let publicCalendar;
 
-        const activityNote = document.getElementById('activityNote');
-        fetch('/api/contributions', { cache: 'no-store' })
-            .then(async response => {
-                if (response.status === 503) {
-                    activityNote.textContent = 'Showing public contributions only. Configure GITHUB_TOKEN in Vercel to include private contribution counts.';
-                    return;
-                }
+        const setYears = (years, selectedYear) => {
+            activityYear.replaceChildren(...years.map(year => new Option(year, year)));
+            activityYear.value = String(selectedYear);
+            activityYear.disabled = years.length < 2;
+        };
+
+        const getActivity = async (year, signal) => {
+            try {
+                const response = await fetch(`/api/contributions?year=${year}`, { signal });
                 if (!response.ok) throw new Error(`Contribution endpoint returned ${response.status}`);
+                return await response.json();
+            } catch (error) {
+                if (signal.aborted) throw error;
+                publicCalendar ??= contributionCalendar.fetchPublicCalendar().catch(publicError => {
+                    publicCalendar = undefined;
+                    throw publicError;
+                });
+                const { days, years } = await publicCalendar;
+                const { from, to } = contributionCalendar.yearRange(year, new Date());
+                const chart = contributionCalendar.renderCalendar(days, from, to, year);
+                return {
+                    ...chart,
+                    year,
+                    years: contributionCalendar.calendarYears(years, year, currentYear),
+                    palette: contributionCalendar.palette,
+                    authenticated: false,
+                };
+            }
+        };
 
-                const svg = await response.text();
-                if (!svg.trimStart().startsWith('<svg')) throw new Error('Contribution endpoint returned invalid SVG');
+        const loadActivity = async year => {
+            request?.abort();
+            const controller = new AbortController();
+            request = controller;
+            panel.hidden = true;
+            note.hidden = true;
+            totalLabel.textContent = `Loading contributions for ${year}…`;
+            if (chartUrl) {
+                chart.removeAttribute('src');
+                URL.revokeObjectURL(chartUrl);
+                chartUrl = undefined;
+            }
 
-                activityChart.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-                activityNote.textContent = 'Includes private contribution counts; private repository details remain hidden.';
-            })
-            .catch(error => {
-                console.error('Unable to load combined GitHub contribution activity.', error);
-                activityNote.textContent = 'Unable to load combined activity. Showing public contributions only.';
-            });
+            try {
+                const { svg, total, years, palette, year: responseYear, authenticated } = await getActivity(year, controller.signal);
+                if (controller.signal.aborted) return;
+                if (responseYear !== year || !Number.isSafeInteger(total) || total < 0 ||
+                    !Array.isArray(years) || !Array.isArray(palette) || typeof svg !== 'string' || !svg.startsWith('<svg')) {
+                    throw new Error('Contribution endpoint returned an invalid calendar');
+                }
+
+                const label = `${numberFormat.format(total)} contribution${total === 1 ? '' : 's'} in ${year}`;
+                totalLabel.textContent = label;
+                chart.alt = `${label}, grouped by day and week`;
+                chartUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+                chart.src = chartUrl;
+                legend.replaceChildren(...palette.map(color => {
+                    const swatch = document.createElement('span');
+                    swatch.className = 'activity-swatch';
+                    swatch.style.backgroundColor = color;
+                    return swatch;
+                }));
+                setYears(years, year);
+                note.textContent = authenticated
+                    ? 'GitHub activity can include private contribution counts.'
+                    : 'Showing the activity visible on the GitHub profile.';
+                note.hidden = false;
+                panel.hidden = false;
+                chart.parentElement.scrollLeft = 0;
+            } catch (error) {
+                if (controller.signal.aborted) return;
+                console.error('Unable to load GitHub activity:', error);
+                totalLabel.textContent = `Contributions for ${year} are temporarily unavailable.`;
+            }
+        };
+
+        document.getElementById('activityToolbar').hidden = false;
+        setYears([currentYear], currentYear);
+        activityYear.addEventListener('change', () => loadActivity(Number(activityYear.value)));
+        loadActivity(currentYear);
     }
 
     const themeToggle = document.getElementById('themeToggle');
