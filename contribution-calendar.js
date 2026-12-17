@@ -15,8 +15,8 @@ function calendarYears(years, selectedYear, currentYear) {
         .sort((a, b) => b - a);
 }
 
-async function fetchPublicCalendar() {
-    const response = await fetch(publicUrl);
+async function fetchPublicCalendar(options) {
+    const response = await fetch(publicUrl, options);
     if (!response.ok) throw new Error(`Public calendar returned HTTP ${response.status}`);
 
     const result = await response.json();

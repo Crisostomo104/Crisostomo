@@ -16,6 +16,7 @@ const query = `
 async function fetchCalendar(token, from, to) {
     const response = await fetch('https://api.github.com/graphql', {
         method: 'POST',
+        signal: AbortSignal.timeout(3500),
         headers: {
             Authorization: `Bearer ${token}`,
             'Content-Type': 'application/json',
@@ -55,7 +56,7 @@ module.exports = async function handler(req, res) {
     }
 
     const token = process.env.GITHUB_TOKEN;
-    if (!token && year === null) return res.status(503).json({ error: 'GITHUB_TOKEN is not configured' });
+    if (!token && year === null) return res.status(503).json({ error: 'GitHub contribution activity is unavailable' });
 
     const { from, to } = year === null
         ? { from: new Date(now.getTime() - 365 * dayMs), to: now }
@@ -76,7 +77,7 @@ module.exports = async function handler(req, res) {
 
     if (!chart && year !== null) {
         try {
-            calendar = await fetchPublicCalendar();
+            calendar = await fetchPublicCalendar({ signal: AbortSignal.timeout(3500) });
             chart = renderCalendar(calendar.days, from, to, year);
         } catch (error) {
             console.error('Unable to load public GitHub activity:', error.message);

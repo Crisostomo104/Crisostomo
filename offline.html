@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#ffb034">
+    <title>You're offline | John Lodie Crisostomo</title>
+    <base href="/">
+    <script>
+        if (location.hostname === 'crisostomo104.github.io') {
+            document.querySelector('base').href = '/Crisostomo/';
+        }
+    </script>
+    <link rel="stylesheet" href="recovery.css">
+</head>
+<body class="recovery-page">
+    <main class="recovery-card" aria-labelledby="recovery-title">
+        <div class="recovery-ticket" aria-hidden="true"><span>JLC</span><b>×</b></div>
+        <p class="recovery-brand">John Lodie Crisostomo</p>
+        <h1 id="recovery-title">You're offline</h1>
+        <p class="recovery-copy" id="offline-status" role="status">This page needs an internet connection. Reconnect, then try loading it again.</p>
+        <div class="recovery-actions">
+            <button type="button" class="recovery-button" onclick="location.reload()">Try again</button>
+            <a class="recovery-button recovery-secondary" href="./">Back to portfolio</a>
+        </div>
+    </main>
+    <script>
+        const statusMessage = document.getElementById('offline-status');
+        window.addEventListener('online', () => {
+            statusMessage.textContent = 'A connection is available. Try again to load this page.';
+        });
+        window.addEventListener('offline', () => {
+            statusMessage.textContent = 'The connection dropped. Reconnect, then try loading this page again.';
+        });
+    </script>
+</body>
+</html>

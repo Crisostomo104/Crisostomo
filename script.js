@@ -6,14 +6,15 @@ document.addEventListener('DOMContentLoaded', () => {
         let chart = panel.querySelector('img');
         const totalLabel = document.getElementById('activityTotal');
         const note = document.getElementById('activityNote');
+        const retryButton = document.getElementById('activityRetry');
         const legend = document.getElementById('activitySwatches');
         const currentYear = new Date().getUTCFullYear();
         const numberFormat = new Intl.NumberFormat('en-US');
         let request;
         let activeYear;
         let pendingYear;
+        let retryYear;
         let chartUrl;
-        let publicCalendar;
 
         const setYears = (years, selectedYear) => {
             const existing = new Map([...yearButtons.children].map(button => [Number(button.value), button]));
@@ -36,47 +37,67 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const getActivity = async (year, signal) => {
-            try {
-                const response = await fetch(`/api/contributions?year=${year}`, { signal });
-                if (!response.ok) throw new Error(`Contribution endpoint returned ${response.status}`);
-                return await response.json();
-            } catch (error) {
-                if (signal.aborted) throw error;
-                publicCalendar ??= contributionCalendar.fetchPublicCalendar().catch(publicError => {
-                    publicCalendar = undefined;
-                    throw publicError;
-                });
-                const { days, years } = await publicCalendar;
-                const { from, to } = contributionCalendar.yearRange(year, new Date());
-                const chart = contributionCalendar.renderCalendar(days, from, to, year);
-                return {
-                    ...chart,
-                    year,
-                    years: contributionCalendar.calendarYears(years, year, currentYear),
-                    palette: contributionCalendar.palette,
-                    authenticated: false,
-                };
+            const options = { signal, cache: 'no-store' };
+            if (location.protocol !== 'file:') {
+                const response = await fetch(`api/contributions?year=${year}`, options);
+                if (response.ok) return response.json();
+                if (response.status !== 404 && response.status !== 405) {
+                    throw new Error(`Contribution service returned HTTP ${response.status}.`);
+                }
             }
+
+            const { days, years } = await contributionCalendar.fetchPublicCalendar(options);
+            const { from, to } = contributionCalendar.yearRange(year, new Date());
+            return {
+                ...contributionCalendar.renderCalendar(days, from, to, year),
+                year,
+                years: contributionCalendar.calendarYears(years, year, currentYear),
+                palette: contributionCalendar.palette,
+                authenticated: false,
+            };
+        };
+
+        const showActivityFailure = (year, message) => {
+            retryYear = year;
+            if (activeYear === undefined) totalLabel.textContent = `Contributions in ${year}`;
+            note.hidden = false;
+            note.textContent = activeYear === undefined ? message : `${message} Showing previously loaded activity.`;
+            retryButton.hidden = false;
         };
 
         const loadActivity = async year => {
-            if (year === pendingYear || (pendingYear === undefined && year === activeYear)) return;
+            if (year === pendingYear || (pendingYear === undefined && year === activeYear && retryYear === undefined)) return;
             request?.abort();
+            if (!navigator.onLine) {
+                pendingYear = undefined;
+                panel.removeAttribute('aria-busy');
+                showActivityFailure(year, 'You’re offline. Connect to the internet to refresh activity.');
+                return;
+            }
             const controller = new AbortController();
             request = controller;
             pendingYear = year;
             panel.setAttribute('aria-busy', 'true');
             chart.classList.remove('activity-chart-enter');
-            const status = activeYear === undefined ? totalLabel : note;
-            status.textContent = `Loading contributions for ${year}…`;
+            if (activeYear === undefined) totalLabel.textContent = `Loading contributions for ${year}…`;
+            if (activeYear !== undefined || retryYear !== undefined) {
+                note.hidden = false;
+                note.textContent = activeYear === undefined
+                    ? `Checking activity for ${year}…`
+                    : `Checking activity for ${year}… Showing previously loaded activity.`;
+            }
             let nextUrl;
 
             try {
-                const { svg, total, years, palette, year: responseYear, authenticated } = await getActivity(year, controller.signal);
+                const { svg, total, years, palette, year: responseYear, authenticated } =
+                    await withRecoveryTimeout(signal => getActivity(year, signal), controller.signal);
                 if (controller.signal.aborted) return;
                 if (responseYear !== year || !Number.isSafeInteger(total) || total < 0 ||
-                    !Array.isArray(years) || !Array.isArray(palette) || typeof svg !== 'string' || !svg.startsWith('<svg')) {
-                    throw new Error('Contribution endpoint returned an invalid calendar');
+                    !Array.isArray(years) || !years.includes(year) ||
+                    !years.every(value => Number.isInteger(value) && value >= 2008 && value <= currentYear) ||
+                    !Array.isArray(palette) || palette.length !== 5 || !palette.every(color => /^#[\da-f]{6}$/i.test(color)) ||
+                    typeof authenticated !== 'boolean' || typeof svg !== 'string' || !svg.startsWith('<svg')) {
+                    throw new Error('Contribution service returned invalid activity data.');
                 }
 
                 const label = `${numberFormat.format(total)} contribution${total === 1 ? '' : 's'} in ${year}`;
@@ -102,6 +123,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     return swatch;
                 }));
                 setYears(years, year);
+                retryYear = undefined;
+                if (document.activeElement === retryButton) {
+                    yearButtons.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+                }
+                retryButton.hidden = true;
                 note.textContent = authenticated
                     ? 'GitHub activity can include private contribution counts.'
                     : 'Showing the activity visible on the GitHub profile.';
@@ -111,7 +137,10 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (error) {
                 if (controller.signal.aborted) return;
                 console.error('Unable to load GitHub activity:', error);
-                status.textContent = `Contributions for ${year} are temporarily unavailable.`;
+                const message = error.name === 'TimeoutError' ? 'Activity took too long to load.'
+                    : error instanceof TypeError ? 'Couldn’t reach the activity service.'
+                    : 'Activity is temporarily unavailable.';
+                showActivityFailure(year, message);
             } finally {
                 if (nextUrl) URL.revokeObjectURL(nextUrl);
                 if (!controller.signal.aborted) {
@@ -126,6 +155,19 @@ document.addEventListener('DOMContentLoaded', () => {
         yearButtons.addEventListener('click', event => {
             const button = event.target.closest('button');
             if (button) loadActivity(Number(button.value));
+        });
+        retryButton.addEventListener('click', () => {
+            if (retryYear !== undefined) loadActivity(retryYear);
+        });
+        window.addEventListener('offline', () => {
+            const year = pendingYear ?? retryYear ?? activeYear ?? currentYear;
+            request?.abort();
+            pendingYear = undefined;
+            panel.removeAttribute('aria-busy');
+            showActivityFailure(year, 'You’re offline. Connect to the internet to refresh activity.');
+        });
+        window.addEventListener('online', () => {
+            if (retryYear !== undefined) loadActivity(retryYear);
         });
         loadActivity(currentYear);
     }
@@ -340,6 +382,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const emailInput = document.getElementById('f-email');
         const emailError = document.getElementById('emailError');
         const sendBtn = document.getElementById('sendBtn');
+        const inquiryStatus = document.getElementById('inquiryStatus');
         const hiddenType = document.getElementById('fieldType');
         const hiddenSize = document.getElementById('fieldSize');
         const hiddenMessage = document.getElementById('fieldMessage');
@@ -349,6 +392,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const selections = { project_type: '', project_size: '' };
         let currentStep = 0;
         let stepAnimating = false;
+        let sending;
+        let deliveryUnconfirmed = false;
+        let retryAfter = 0;
 
         const updateProgress = () => {
             meterFill.style.width = ((currentStep + 1) / steps.length * 100) + '%';
@@ -505,8 +551,34 @@ document.addEventListener('DOMContentLoaded', () => {
             updateProgress();
         };
 
+        const showDraftStatus = () => {
+            if (deliveryUnconfirmed || sending) return;
+            if (!navigator.onLine) {
+                inquiryStatus.textContent = 'You’re offline. Your draft is kept on this page. Reconnect before sending.';
+            } else if (inquiryStatus.textContent.startsWith('You’re offline.')) {
+                inquiryStatus.textContent = 'Your draft is still here. Use Send inquiry when you’re ready.';
+            }
+        };
+
+        window.addEventListener('offline', () => {
+            if (sending) {
+                inquiryStatus.textContent = 'Connection lost while sending.';
+                sending.abort();
+            } else {
+                showDraftStatus();
+            }
+        });
+        window.addEventListener('online', showDraftStatus);
+        showDraftStatus();
+
         form.addEventListener('submit', async event => {
             event.preventDefault();
+            if (sending || deliveryUnconfirmed) return;
+            if (!navigator.onLine) {
+                showDraftStatus();
+                return;
+            }
+            if (Date.now() < retryAfter) return;
             const email = emailInput.value.trim();
 
             if (!isValidEmail(email)) {
@@ -542,30 +614,53 @@ document.addEventListener('DOMContentLoaded', () => {
 
             sendBtn.disabled = true;
             sendBtn.textContent = 'Sending…';
+            inquiryStatus.textContent = 'Sending your inquiry…';
+            sending = new AbortController();
 
             try {
                 const data = Object.fromEntries(new FormData(form));
-                const res = await fetch('https://api.web3forms.com/submit', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                    body: JSON.stringify(data)
-                });
-                const json = await res.json();
-                if (res.ok) {
+                const { res, result } = await withRecoveryTimeout(async signal => {
+                    const res = await fetch(form.action, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                        body: JSON.stringify(data),
+                        signal
+                    });
+                    const result = await res.json().catch(error => {
+                        if (signal.aborted) throw error;
+                        return null;
+                    });
+                    return { res, result };
+                }, sending.signal);
+
+                if (res.ok && result?.success === true) {
+                    inquiryStatus.textContent = 'Your inquiry was sent.';
                     toast('success', 'Sent!', 'Thanks for reaching out. I will reply to ' + email + ' soon.', {
                         timer: 15000,
                         timerProgressBar: true
                     });
                     resetWizard();
+                } else if (res.status === 429) {
+                    const header = res.headers.get('Retry-After');
+                    const seconds = header && /^\d+$/.test(header) ? Number(header) * 1000 : NaN;
+                    const when = Number.isFinite(seconds) ? Date.now() + seconds : Date.parse(header);
+                    retryAfter = Number.isFinite(when) ? Math.max(Date.now(), when) : Date.now();
+                    inquiryStatus.textContent = retryAfter > Date.now()
+                        ? `Too many attempts. Try again after ${new Date(retryAfter).toLocaleTimeString()}.`
+                        : 'Too many attempts. Wait a moment before trying again.';
+                } else if (result?.success === false && (res.ok || (res.status >= 400 && res.status < 500))) {
+                    inquiryStatus.textContent = 'The inquiry was rejected. Check your email address or contact me by email.';
                 } else {
-                    toast('error', 'Error', json.message || 'Please try again.');
-                    sendBtn.disabled = false;
-                    sendBtn.textContent = 'Send inquiry';
+                    throw new Error('Inquiry delivery was not confirmed.');
                 }
             } catch (error) {
-                toast('error', 'Network error', 'Something went wrong. Please try again later or email me directly.');
-                sendBtn.disabled = false;
-                sendBtn.textContent = 'Send inquiry';
+                deliveryUnconfirmed = true;
+                const message = error.name === 'TimeoutError' ? 'Sending timed out.' : 'Delivery could not be confirmed.';
+                inquiryStatus.textContent = `${message} Your draft is still here. Email me to check if I received it before sending another inquiry.`;
+            } finally {
+                sending = undefined;
+                sendBtn.disabled = deliveryUnconfirmed;
+                sendBtn.textContent = deliveryUnconfirmed ? 'Delivery unconfirmed' : 'Send inquiry';
             }
         });
 

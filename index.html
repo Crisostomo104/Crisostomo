@@ -400,6 +400,7 @@
                     </div>
                 </div>
                 <p class="activity-note" id="activityNote" role="status" hidden></p>
+                <button type="button" class="btn btn-secondary activity-retry" id="activityRetry" hidden>Retry activity</button>
                 <noscript><p class="activity-note">Enable JavaScript to view the contribution heatmap.</p></noscript>
             </div>
         </div>
@@ -549,6 +550,7 @@
                             </section>
                         </div>
 
+                        <p class="inquiry-status" id="inquiryStatus" role="status"></p>
                         <input type="checkbox" name="botcheck" class="wizard-visually-hidden" tabindex="-1" autocomplete="off">
                     </form>
                 </div>
@@ -565,6 +567,8 @@
     </div>
 </footer>
 
+<p class="connection-status" id="connectionStatus" role="status"></p>
+<script src="recovery.js"></script>
 <script src="contribution-calendar.js"></script>
 <script src="script.js"></script>
 </body>

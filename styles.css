@@ -541,6 +541,18 @@ h2 { font-size: clamp(2.4rem, 6.2vw, 4.6rem); font-weight: 800; font-stretch: 85
 .activity-legend { justify-content: flex-end; padding: 0 .8rem .75rem; font: 700 .75rem/1 var(--font-mono); }
 .activity-swatch { width: .75rem; height: .75rem; }
 .activity-note { margin-top: .9rem; color: var(--muted); font: 400 .76rem/1.5 var(--font-mono); }
+.activity-retry { margin-top: .65rem; }
+.activity-retry[hidden] { display: none; }
+.inquiry-status { margin-top: .85rem; color: var(--fg); font: 700 .8rem/1.5 var(--font-mono); }
+.inquiry-status:empty { margin: 0; }
+.connection-status {
+    position: fixed; z-index: 120; inset: auto var(--gutter) max(1rem, env(safe-area-inset-bottom)) auto;
+    max-width: calc(100% - 2 * var(--gutter)); padding: .55rem .75rem;
+    border: 2px solid var(--line); box-shadow: 3px 3px 0 var(--red);
+    background: var(--card); color: var(--fg); font: 700 .78rem/1.45 var(--font-mono);
+    pointer-events: none;
+}
+.connection-status:empty { clip-path: inset(50%); width: 1px; height: 1px; padding: 0; border: 0; }
 
 /* ---------- FAQ ---------- */
 .faq-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(2rem, 6vw, 4.5rem); align-items: start; }

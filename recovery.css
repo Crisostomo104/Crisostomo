@@ -1,0 +1,62 @@
+.recovery-page {
+    --recovery-paper: #fffef8;
+    --recovery-ink: #3d1f0a;
+    --recovery-gold: #ffb034;
+    --recovery-orange: #df6e23;
+    box-sizing: border-box;
+    min-height: 100vh;
+    margin: 0;
+    padding: clamp(1.15rem, 5vw, 3rem);
+    display: grid;
+    place-items: center;
+    color: var(--recovery-ink);
+    background: #fff9ea;
+    font: 1rem/1.55 system-ui, sans-serif;
+}
+.recovery-card {
+    box-sizing: border-box;
+    width: min(100%, 39rem);
+    padding: clamp(1.25rem, 5vw, 3rem);
+    border: 3px solid currentColor;
+    background: var(--recovery-paper);
+    box-shadow: 7px 7px 0 var(--recovery-orange);
+}
+.recovery-ticket {
+    display: inline-grid;
+    grid-template-columns: auto 2rem;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 1.2rem;
+    padding: .25rem .4rem .25rem .65rem;
+    border: 2px solid #3d1f0a;
+    background: var(--recovery-gold);
+    color: #3d1f0a;
+    font: 700 .85rem/1.5 ui-monospace, monospace;
+    transform: rotate(-4deg);
+}
+.recovery-ticket b { border-left: 2px dashed currentColor; text-align: center; font-size: 1.25rem; }
+.recovery-brand { margin: 0 0 .4rem; font: 700 .78rem/1.4 ui-monospace, monospace; }
+.recovery-card h1 { margin: 0; font-size: clamp(1.8rem, 7vw, 3.5rem); line-height: 1.05; }
+.recovery-copy { margin: .85rem 0 1.35rem; max-width: 36ch; }
+.recovery-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
+.recovery-button, .recovery-button:visited {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: .45rem .8rem;
+    border: 2px solid #3d1f0a;
+    color: #3d1f0a;
+    background: var(--recovery-gold);
+    font: 700 .85rem/1.35 ui-monospace, monospace;
+    text-decoration: none;
+    cursor: pointer;
+}
+.recovery-button.recovery-secondary { background: #fffef8; }
+.recovery-button:hover { background: #ffc96b; text-decoration: none; }
+.recovery-button:focus-visible { outline: 3px solid #a9581a; outline-offset: 3px; }
+@media (prefers-color-scheme: dark) {
+    .recovery-page { --recovery-paper: #331d0b; --recovery-ink: #fff3bc; background: #211203; }
+    .recovery-button:focus-visible { outline-color: #ffb034; }
+}
